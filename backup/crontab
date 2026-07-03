@@ -1,1 +1,4 @@
-0 * * * * /usr/local/bin/backup.sh >> /backup/logs/cron.log 2>&1
+SHELL=/bin/bash
+PATH=/opt/mssql-tools18/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+0 * * * * root /usr/local/bin/backup.sh >> /backup/logs/cron.log 2>&1

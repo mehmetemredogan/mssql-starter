@@ -33,9 +33,10 @@ ENV PATH="/opt/mssql-tools18/bin:${PATH}"
 COPY backup.sh /usr/local/bin/backup.sh
 COPY crontab /etc/cron.d/mssql-backup
 
-RUN chmod +x /usr/local/bin/backup.sh \
+RUN sed -i 's/\r$//' /usr/local/bin/backup.sh \
+    && sed -i 's/\r$//' /etc/cron.d/mssql-backup \
+    && chmod +x /usr/local/bin/backup.sh \
     && chmod 0644 /etc/cron.d/mssql-backup \
-    && crontab /etc/cron.d/mssql-backup \
     && mkdir -p /backup/logs
 
 CMD ["cron", "-f"]
