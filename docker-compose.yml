@@ -1,0 +1,74 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "${MSSQL_PID:-Developer}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?SQL Server SA parolası zorunludur}"
+      TZ: "Europe/Istanbul"
+
+    volumes:
+      - mssql-data:/var/opt/mssql
+      - mssql-backup:/var/opt/mssql/backup
+
+    ports:
+      - "${MSSQL_EXTERNAL_PORT:-1433}:1433"
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+    deploy:
+      resources:
+        limits:
+          memory: ${MSSQL_MEMORY_LIMIT:-8G}
+
+  backup:
+    build:
+      context: ./backup
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    depends_on:
+      mssql:
+        condition: service_healthy
+
+    environment:
+      TZ: "Europe/Istanbul"
+
+      MSSQL_HOST: "mssql"
+      MSSQL_PORT: "1433"
+      MSSQL_USER: "sa"
+      MSSQL_PASSWORD: "${MSSQL_SA_PASSWORD:?SQL Server SA parolası zorunludur}"
+      MSSQL_DATABASES: "${MSSQL_DATABASES:-}"
+
+      S3_BUCKET: "${S3_BUCKET:?S3 bucket zorunludur}"
+      S3_PREFIX: "${S3_PREFIX:-sqlserver}"
+      S3_ENDPOINT: "${S3_ENDPOINT:-}"
+
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:?S3 access key zorunludur}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:?S3 secret key zorunludur}"
+      AWS_DEFAULT_REGION: "${AWS_DEFAULT_REGION:-us-east-1}"
+
+      LOCAL_RETENTION_DAYS: "${LOCAL_RETENTION_DAYS:-2}"
+
+      S3_RETENTION_DAYS: "${S3_RETENTION_DAYS:-30}"
+
+      ENABLE_S3_CLEANUP: "${ENABLE_S3_CLEANUP:-0}"
+
+    volumes:
+      - mssql-backup:/backup
+
+volumes:
+  mssql-data:
+  mssql-backup:
